@@ -1,0 +1,71 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    container_name: isdian_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - isdian
+
+  horizon:
+    build:
+      context: .
+      dockerfile: docker/horizon/Dockerfile
+    container_name: isdian_horizon
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - isdian
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: isdian_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile
+    depends_on:
+      - app
+    networks:
+      - isdian
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: isdian_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: isdian
+      POSTGRES_USER: isdian
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - isdian_pgdata:/var/lib/postgresql/data
+    networks:
+      - isdian
+
+  redis:
+    image: redis:7-alpine
+    container_name: isdian_redis
+    restart: unless-stopped
+    networks:
+      - isdian
+
+networks:
+  isdian:
+    driver: bridge
+
+volumes:
+  isdian_pgdata:
